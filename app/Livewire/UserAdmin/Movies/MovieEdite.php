@@ -5,32 +5,36 @@ namespace App\Livewire\UserAdmin\Movies;
 use App\Models\Category;
 use App\Models\Countries;
 use App\Models\Movies;
+use App\Enums\ContentType;
+use App\Enums\MoviesStatus;
+use App\Enums\SeriesStatus;
+use App\Enums\PersonRoles;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Modelable;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Livewire\WithPagination;
+use Carbon\Carbon;
 
 class MovieEdite extends Component
 {
-
-    use WithFileUploads, WithPagination;
+    use WithFileUploads;
 
     public $movie; // نگهداری مدل فیلم
-    public $title, $e_name, $slug, $status, $description, $runtime;
+    public $title, $e_name, $slug, $description, $runtime;
+    public $content_type;
+    public $status;
+    public $playback_status;
+    public $publish_at;
     public $categories = [], $countries = [];
-//    public $source_type, $movie_url, $movie_file;
     public $imdb_id, $imdb_rating, $release_year, $language, $age_rating;
     public $is_free;
-//    public $currentPoster;
 
     // برای بازیگران
     public array $actorPersonIds = [];
-    #[Modelable]
-    public array $actorIndexPersonIds = [];
-    // اضافه کردن پراپرتی‌های جدید برای سایر نقش‌ها
+    public array $actorIndexPersonIds = []; // برای بازیگران اصلی
+
     public array $directorPersonIds = [];
     public array $authorPersonIds = [];
     public array $doublerPersonIds = [];
@@ -39,65 +43,64 @@ class MovieEdite extends Component
     #[Modelable]
     public ?int $indexMediaId = null;
 
-    // listener برای تغییرات primary media
-    protected $listeners = ['primaryMediaChanged', 'indexIdsUpdated' => 'handleIndexIdsUpdate'];
+    protected $listeners = [
+        'primaryMediaChanged',
+        'indexIdsUpdated' => 'handleIndexIdsUpdate'
+    ];
 
-
-    // متد mount برای بارگذاری اطلاعات
     public function mount(Movies $movie)
     {
-        $this->movie = $movie;
-        $this->title = $movie->title;
-        $this->e_name = $movie->e_name;
-        $this->slug = $movie->slug;
-        $this->status = $movie->status;
-        $this->description = $movie->description;
-        $this->runtime = $movie->runtime;
-        $this->is_free = (bool)$movie->is_free;
-//        if ($movie->movie_url) {
-//            $this->source_type = 'url';
-//            $this->movie_url = $movie->movie_url;
-//        } elseif ($movie->movie_file) {
-//            $this->source_type = 'file';
-//            $this->movie_file = $movie->movie_file;
-//        } else {
-//            $this->source_type = null; // هیچ چیزی انتخاب نشده
-//        }
-//        $this->source_type = $movie->source_type;
-//        $this->movie_url = $movie->movie_url;
-//        $this->movie_file = $movie->movie_file;
+        // Eager loading تمام روابط مورد نیاز
+        $this->movie = $movie->load([
+            'categories',
+            'countries',
+            'details',
+            'media',
+            'persons'
+        ]);
 
-        // **بررسی وجود رابطه details قبل از دسترسی**
-        if ($movie->details) {
-            $this->imdb_id = $movie->details->imdb_id;
-            $this->imdb_rating = $movie->details->imdb_rating;
-            $this->release_year = $movie->details->release_year;
-            $this->language = $movie->details->language;
-            $this->age_rating = $movie->details->age_rating;
-//            $this->currentPoster = $movie->details->poster; // برای نمایش پوستر فعلی
-        } else {
-            // اگر جزئیات وجود نداشت، مقادیر پیش‌فرض را تنظیم کن
-            $this->imdb_id = null;
-            $this->imdb_rating = null;
-            $this->release_year = null;
-            $this->language = null;
-            $this->age_rating = null;
-//            $this->currentPoster = null;
+        // اطلاعات اصلی
+        $this->title = $this->movie->title;
+        $this->e_name = $this->movie->e_name;
+        $this->slug = $this->movie->slug;
+        $this->content_type = $this->movie->content_type instanceof ContentType
+            ? $this->movie->content_type->value
+            : $this->movie->content_type;
+        $this->status = $this->movie->status instanceof MoviesStatus
+            ? $this->movie->status->value
+            : $this->movie->status;
+        $this->description = $this->movie->description;
+        $this->runtime = $this->movie->runtime;
+        $this->playback_status = $this->movie->playback_status instanceof SeriesStatus
+            ? $this->movie->playback_status->value
+            : $this->movie->playback_status;
+        $this->publish_at = $this->movie->publish_at ? Carbon::parse($this->movie->publish_at)->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i');
+        $this->is_free = (bool)$this->movie->is_free;
+
+        $this->categories = $this->movie->categories->pluck('id')->toArray();
+        $this->countries = $this->movie->countries->pluck('id')->toArray();
+
+        // اطلاعات IMDb
+        if ($this->movie->details) {
+            $this->imdb_id = $this->movie->details->imdb_id;
+            $this->imdb_rating = $this->movie->details->imdb_rating;
+            $this->release_year = $this->movie->details->release_year;
+            $this->language = $this->movie->details->language;
+            $this->age_rating = $this->movie->details->age_rating;
         }
 
-        // بارگذاری دسته‌بندی‌ها و کشورها
-        $this->categories = $movie->categories->pluck('id')->toArray();
-        $this->countries = $movie->countries->pluck('id')->toArray();
-
-        // پر کردن رسانه‌های انتخاب شده
-        $this->selectedMediaIds = $movie->media->pluck('id')->toArray();
-
-        // پیدا کردن رسانه اصلی (index=true)
-        $primaryMedia = $movie->media->where('pivot.index', true)->first();
+        // رسانه‌ها
+        $this->selectedMediaIds = $this->movie->media->pluck('id')->toArray();
+        $primaryMedia = $this->movie->media->where('pivot.index', true)->first();
         $this->indexMediaId = $primaryMedia ? $primaryMedia->id : null;
 
-        $this->loadExistingPersons($movie);
+        // اشخاص
+        $this->loadExistingPersons();
 
+        // ارسال مقدار اولیه به کامپوننت MediaRelationManager
+        if ($this->indexMediaId !== null) {
+            $this->dispatch('set-primary-media', mediaId: $this->indexMediaId)->to('user-admin.relation-manager.media-relation-manager');
+        }
     }
 
     public function primaryMediaChanged($mediaId)
@@ -110,96 +113,165 @@ class MovieEdite extends Component
         $this->slug = Str::slug($value);
     }
 
-    // متد جدید برای دریافت indexهای به‌روز شده
-    public function handleIndexIdsUpdate($role, $indexIds)
+    public function updatedContentType($value)
     {
-        $property = $role . 'IndexPersonIds';
-        if (property_exists($this, $property)) {
-            $this->$property = $indexIds;
+        if ($value === ContentType::Movie->value) {
+            $this->playback_status = null;
         }
     }
 
+    public function updatedStatus($value)
+    {
+        $this->dispatch('status-changed');
+    }
+
+    /**
+     * متد دریافت indexهای به‌روز شده از کامپوننت PersonRelationManager
+     */
+    public function handleIndexIdsUpdate($role, $indexIds)
+    {
+        if ($role === PersonRoles::Actor->value) {
+            $this->actorIndexPersonIds = $indexIds;
+
+            // اطمینان حاصل کن که همه indexها در actorPersonIds هستند
+            $missingInAll = array_diff($indexIds, $this->actorPersonIds);
+            if (!empty($missingInAll)) {
+                $this->actorPersonIds = array_merge($this->actorPersonIds, $missingInAll);
+            }
+        }
+    }
+
+    /**
+     * بارگذاری اشخاص موجود از مدل
+     */
+    private function loadExistingPersons()
+    {
+        $persons = $this->movie->persons;
+
+        // بازیگران - همه بازیگران (اصلی و فرعی)
+        $actorPersons = $persons->where('pivot.role', PersonRoles::Actor->value);
+        $this->actorPersonIds = $actorPersons->pluck('id')->toArray();
+
+        // بازیگران اصلی - فقط آنهایی که index = true هستند
+        $this->actorIndexPersonIds = $actorPersons
+            ->where('pivot.index', true)
+            ->pluck('id')
+            ->toArray();
+
+        // کارگردانان
+        $this->directorPersonIds = $persons
+            ->where('pivot.role', PersonRoles::Director->value)
+            ->pluck('id')
+            ->toArray();
+
+        // نویسندگان
+        $this->authorPersonIds = $persons
+            ->where('pivot.role', PersonRoles::Author->value)
+            ->pluck('id')
+            ->toArray();
+
+        // دوبلورها
+        $this->doublerPersonIds = $persons
+            ->where('pivot.role', PersonRoles::Doubler->value)
+            ->pluck('id')
+            ->toArray();
+    }
+
+    /**
+     * متد ذخیره‌سازی نهایی
+     */
     public function save()
     {
-        // اعتبار سنجی
+        // اگر status future_date نیست، publish_at رو با تاریخ الان پر کن
+        if ($this->status !== MoviesStatus::FutureDate->value) {
+            $this->publish_at = Carbon::now()->format('Y-m-d\TH:i');
+        }
+
         $rules = [
-            'title' => 'required|string',
-            'e_name' => 'required|string',
-            'slug' => 'required|unique:movies,slug,' . $this->movie->id, // تغییر کلیدی
-            'status' => 'required|in:active,inactive',
+            'title' => 'required|string|max:255',
+            'e_name' => 'required|string|max:255',
+            'slug' => 'required|unique:movies,slug,' . $this->movie->id,
+            'content_type' => 'required|in:' . implode(',', array_column(ContentType::cases(), 'value')),
+            'status' => 'required|in:' . implode(',', array_column(MoviesStatus::cases(), 'value')),
             'description' => 'required|string',
-            'runtime' => 'required|numeric',
             'is_free' => 'boolean',
-            'categories' => 'required|array',
-            'countries' => 'required|array',
-//            'source_type' => 'required|in:url,file',
-//            'poster' => 'nullable|image|max:1024', // تغییر: nullable
-            'imdb_id' => 'required|string',
+            'categories' => 'required|array|min:1',
+            'countries' => 'required|array|min:1',
+            'imdb_id' => 'required|string|max:50',
             'imdb_rating' => 'required|numeric|min:0|max:10',
-            'release_year' => 'required|integer',
-            'language' => 'required|string',
-            'age_rating' => 'required|string',
+            'release_year' => 'required|integer|min:1900|max:' . (now()->year + 5),
+            'language' => 'required|string|max:100',
+            'age_rating' => 'required|string|max:20',
         ];
 
-//        if ($this->poster instanceof \Illuminate\Http\UploadedFile) {
-//            $rules['poster'] = 'required|image|max:1024';
-//        }
+        // قوانین مخصوص سریال
+        if ($this->content_type === ContentType::Series->value) {
+            $rules['playback_status'] = 'required|in:' . implode(',', array_column(SeriesStatus::cases(), 'value'));
+        } else {
+            $rules['runtime'] = 'required|numeric|min:1';
+        }
 
+        // اگر status future_date باشه، publish_at باید الزامی باشه و بعد از now
+        if ($this->status === MoviesStatus::FutureDate->value) {
+            $rules['publish_at'] = 'required|date_format:Y-m-d\TH:i|after:now';
+        }
 
         $this->validate($rules);
+
+        // تبدیل publish_at به فرمت مناسب دیتابیس
+        $publishAtFormatted = $this->publish_at ? Carbon::parse($this->publish_at)->format('Y-m-d H:i:s') : now();
 
         // به‌روزرسانی اطلاعات فیلم
         $this->movie->update([
             'title' => $this->title,
             'e_name' => $this->e_name,
             'slug' => $this->slug,
+            'content_type' => $this->content_type,
             'status' => $this->status,
             'description' => $this->description,
-            'runtime' => $this->runtime,
-            'is_free' => $this->is_free,
-//            'movie_url' => $this->source_type === 'url' ? $this->movie_url : null,
-//            'movie_file' => $this->source_type === 'file' && !is_string($this->movie_file)
-//                ? $this->movie_file->store('movies', 'filament')
-//                : $this->movie->movie_file,
+            'runtime' => $this->content_type === ContentType::Movie->value ? $this->runtime : null,
+            'playback_status' => $this->content_type === ContentType::Series->value ? $this->playback_status : null,
+            'publish_at' => $publishAtFormatted,
+            'is_free' => $this->is_free ?? false,
         ]);
 
+        // sync دسته‌بندی‌ها و کشورها
         $this->movie->categories()->sync($this->categories);
         $this->movie->countries()->sync($this->countries);
 
-        // آپلود پوستر (فقط اگر فایل جدید بود)
-//        $posterPath = $this->currentPoster; // پیش‌فرض همون قبلی
-//        if ($this->poster instanceof \Illuminate\Http\UploadedFile) {
-//            $posterPath = $this->poster->store('poster_movies', 'filament');
-//        }
-
-        $this->movie->details()->update([
-            'imdb_id' => $this->imdb_id,
-            'imdb_rating' => $this->imdb_rating,
-            'release_year' => $this->release_year,
-            'language' => $this->language,
-            'age_rating' => $this->age_rating,
-//            'poster' => $posterPath,
-        ]);
+        // به‌روزرسانی جزئیات
+        if ($this->movie->details) {
+            $this->movie->details()->update([
+                'imdb_id' => $this->imdb_id,
+                'imdb_rating' => $this->imdb_rating,
+                'release_year' => $this->release_year,
+                'language' => $this->language,
+                'age_rating' => $this->age_rating,
+            ]);
+        }
 
         // آپدیت رسانه‌ها
         if (!empty($this->selectedMediaIds)) {
-            // ساخت آرایه داده‌ها برای sync
             $mediaData = [];
             foreach ($this->selectedMediaIds as $mediaId) {
                 $mediaData[$mediaId] = ['index' => $mediaId == $this->indexMediaId];
             }
-
-            // sync رسانه‌ها - این کار رو بهینه انجام می‌ده
             $this->movie->media()->sync($mediaData);
+        } else {
+            $this->movie->media()->detach();
         }
+
+        // آپدیت اشخاص
         $this->ensureIndexIdsAreInSync();
         $this->updateMoviePersons();
 
+        session()->flash('success', 'فیلم با موفقیت به‌روزرسانی شد.');
         return redirect()->route('panelAdmin.movies.index');
-//        return $this->redirect(route('panelAdmin.movies.index'), navigate: true);
     }
 
-    // متد جدید برای اطمینان از sync بودن indexها
+    /**
+     * اطمینان از sync بودن indexها
+     */
     private function ensureIndexIdsAreInSync()
     {
         // فقط indexهایی که در selectedPersonIds هستند معتبرند
@@ -209,73 +281,152 @@ class MovieEdite extends Component
         );
     }
 
-    private function loadExistingPersons($movie)
-    {
-        $personsWithPivot = $movie->persons()->get();
+    /**
+     * آپدیت اشخاص در دیتابیس
+     */
+    // private function updateMoviePersons()
+    // {
+    //     $roles = [
+    //         PersonRoles::Actor->value => [
+    //             'ids' => $this->actorPersonIds,
+    //             'primary_ids' => $this->actorIndexPersonIds,
+    //         ],
+    //         PersonRoles::Director->value => [
+    //             'ids' => $this->directorPersonIds,
+    //         ],
+    //         PersonRoles::Author->value => [
+    //             'ids' => $this->authorPersonIds,
+    //         ],
+    //         PersonRoles::Doubler->value => [
+    //             'ids' => $this->doublerPersonIds,
+    //         ],
+    //     ];
 
-        // بازیگران (با index)
-        $this->actorPersonIds = $personsWithPivot->where('pivot.role', 'actor')->pluck('id')->toArray();
-        $this->actorIndexPersonIds = $personsWithPivot->where('pivot.role', 'actor')
-            ->where('pivot.index', true)
-            ->pluck('id')->toArray();
+    //     foreach ($roles as $role => $data) {
+    //         // حذف کامل روابط قبلی برای این نقش
+    //         $this->movie->persons()
+    //             ->wherePivot('role', $role)
+    //             ->detach();
 
-        // کارگردانان
-        $this->directorPersonIds = $personsWithPivot->where('pivot.role', 'director')->pluck('id')->toArray();
-
-        // نویسندگان
-        $this->authorPersonIds = $personsWithPivot->where('pivot.role', 'author')->pluck('id')->toArray();
-
-        // دوبلورها
-        $this->doublerPersonIds = $personsWithPivot->where('pivot.role', 'doubler')->pluck('id')->toArray();
-    }
-
+    //         // ایجاد روابط جدید
+    //         if (!empty($data['ids'])) {
+    //             $syncData = [];
+    //             foreach ($data['ids'] as $personId) {
+    //                 $syncData[$personId] = [
+    //                     'role' => $role,
+    //                     'index' => isset($data['primary_ids']) && in_array($personId, $data['primary_ids'])
+    //                 ];
+    //             }
+    //             $this->movie->persons()->attach($syncData);
+    //         }
+    //     }
+    // }
     private function updateMoviePersons()
     {
         $roles = [
-            'actor' => [
+            'actors' => [
                 'ids' => $this->actorPersonIds,
-                'index_ids' => $this->actorIndexPersonIds, // فقط برای actor استفاده میشه
-                'has_index' => true
+                'primary_ids' => $this->actorIndexPersonIds,
+                'relation' => 'actors',
+                'role_value' => PersonRoles::Actor->value
             ],
-            'director' => [
+            'directors' => [
                 'ids' => $this->directorPersonIds,
-                'has_index' => false // همیشه false
+                'relation' => 'directors',
+                'role_value' => PersonRoles::Director->value
             ],
-            'author' => [
+            'authors' => [
                 'ids' => $this->authorPersonIds,
-                'has_index' => false // همیشه false
+                'relation' => 'authors',
+                'role_value' => PersonRoles::Author->value
             ],
-            'doubler' => [
+            'doublers' => [
                 'ids' => $this->doublerPersonIds,
-                'has_index' => false // همیشه false
+                'relation' => 'doublers',
+                'role_value' => PersonRoles::Doubler->value
             ],
         ];
 
-        foreach ($roles as $role => $data) {
-            $syncData = [];
-
-            if (!empty($data['ids'])) {
-                foreach ($data['ids'] as $personId) {
-                    $syncData[$personId] = [
-                        'role' => $role,
-                        'index' => $data['has_index'] ? in_array($personId, $data['index_ids'] ?? []) : false
-                    ];
-                }
+        foreach ($roles as $config) {
+            if (empty($config['ids'])) {
+                // اگر خالی بود، همه رو حذف کن
+                $this->movie->{$config['relation']}()->detach();
+                continue;
             }
 
-            $this->movie->persons()->wherePivot('role', $role)->sync($syncData);
+            $syncData = [];
+            foreach ($config['ids'] as $personId) {
+                $syncData[$personId] = [
+                    'role' => $config['role_value'],
+                    'index' => isset($config['primary_ids']) && in_array($personId, $config['primary_ids'])
+                ];
+            }
+
+            // sync کار می‌کنه! نیازی به detach قبلی نیست
+            $this->movie->{$config['relation']}()->sync($syncData);
         }
     }
 
     #[Layout('panel-admin.master')]
     public function render(): View
     {
-
         $this->dispatch('init-custom-select');
+
+        $allCategories = Category::select('id', 'name', 'e_name')->get();
+        $allCountries = Countries::select('id', 'name_fa', 'name_en')->get();
+
+        // آماده‌سازی years برای searchable-select
+        $years = collect(range(1970, now()->addYears(6)->year))->map(function ($year) {
+            return [
+                'id' => $year,
+                'value' => $year,
+                'year' => $year,
+                'label' => $year,
+                'title' => $year,
+                'name' => $year,
+            ];
+        })->values()->toArray();
+
+        // آماده‌سازی contentTypes
+        $contentTypes = collect(ContentType::cases())->map(function ($type) {
+            return [
+                'id' => $type->value,
+                'value' => $type->value,
+                'label' => $type->label(),
+                'title' => $type->label(),
+                'name' => $type->name,
+            ];
+        })->toArray();
+
+        // آماده‌سازی contentStatuses
+        $contentStatuses = collect(MoviesStatus::cases())->map(function ($status) {
+            return [
+                'id' => $status->value,
+                'value' => $status->value,
+                'label' => $status->label(),
+                'title' => $status->label(),
+                'name' => $status->name,
+            ];
+        })->toArray();
+
+        // آماده‌سازی seriesStatuses
+        $seriesStatuses = collect(SeriesStatus::cases())->map(function ($status) {
+            return [
+                'id' => $status->value,
+                'value' => $status->value,
+                'label' => $status->label(),
+                'title' => $status->label(),
+                'name' => $status->name,
+            ];
+        })->toArray();
+
         return view('livewire.user-admin.movies.movie-edite', [
-            'allCategories' => Category::all(),
-            'allCountries' => Countries::all(),
-            'years' => range(1970, now()->addYears(6)->year),
+            'allCategories' => $allCategories,
+            'allCountries' => $allCountries,
+            'years' => $years,
+            'contentTypes' => $contentTypes,
+            'contentStatuses' => $contentStatuses,
+            'seriesStatuses' => $seriesStatuses,
         ]);
     }
 }

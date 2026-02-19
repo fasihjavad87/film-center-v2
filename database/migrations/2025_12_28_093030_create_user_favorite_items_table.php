@@ -13,14 +13,18 @@ return new class extends Migration
     {
         Schema::create('user_favorite_items', function (Blueprint $table) {
             $table->id();
+
             $table->foreignId('list_id')
                 ->constrained('user_favorite_lists')
                 ->cascadeOnDelete();
 
-            $table->unsignedBigInteger('item_id'); // movie_id یا series_id
-            $table->string('item_type');
+            // Polymorphic relation
+            $table->morphs('item');
+
             $table->timestamps();
-            $table->unique(['list_id','item_id','item_type']);
+
+            // یکتا کردن هر آیتم در یک لیست
+            $table->unique(['list_id', 'item_id', 'item_type']);
         });
     }
 

@@ -13,9 +13,8 @@ return new class extends Migration
     {
         Schema::create('mediaables', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('media_id')->constrained('media')->onDelete('cascade');
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type');
+            $table->foreignId('media_id')->constrained('media')->cascadeOnDelete();
+            $table->morphs('mediaable');
             $table->boolean('index')->default(false);
             $table->timestamps();
         });

@@ -19,21 +19,33 @@ class Countries extends Model
     //     return $this->morphedByMany(Movies::class, 'movieable', 'country_moviedetail');
     // }
 
+    // public function movies(): MorphToMany
+    // {
+    //     return $this->morphedByMany(
+    //         Movies::class,
+    //         'movieable',
+    //         'country_moviedetail',
+    //         'country_id',
+    //         'movie_id',
+    //         'id',
+    //         'id'
+    //     );
+    // }
+
+    // public function seriesables(): MorphToMany
+    // {
+    //     return $this->morphedByMany(Series::class, 'movieable', 'country_moviedetail');
+    // }
+
     public function movies(): MorphToMany
     {
         return $this->morphedByMany(
             Movies::class,
-            'movieable',
-            'country_moviedetail',
-            'country_id',
-            'movie_id',
-            'id',
-            'id'
-        );
-    }
-
-    public function seriesables(): MorphToMany
-    {
-        return $this->morphedByMany(Series::class, 'movieable', 'country_moviedetail');
+            'movieable',           // morph name
+            'country_moviedetail', // pivot table
+            'country_id',          // foreignPivotKey
+            'movieable_id'         // relatedPivotKey
+        )->withPivot('movie_type')
+            ->withTimestamps();
     }
 }

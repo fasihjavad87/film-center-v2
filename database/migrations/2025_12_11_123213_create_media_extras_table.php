@@ -15,10 +15,11 @@ return new class extends Migration
     {
         Schema::create('media_extras', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type'); // movie OR series
+
+            // Polymorphic relation
+            $table->morphs('mediaable');
+
             // نوع
-//            $table->enum('type', ['subtitle', 'dub']);
             $table->string('type')->default(TypeMediaExtras::Subtitle->value);
 
             // زبان (fa, en, ar, tr)
@@ -32,11 +33,11 @@ return new class extends Migration
             $table->string('file_path')->nullable();
 
             // فرمت (srt, vtt, mp3, m4a ...)
-//            $table->string('format', 10)->nullable();
             $table->string('format')->default(FormatMediaExtras::Vtt->value);
 
             // فعال بودن
             $table->boolean('is_active')->default(true);
+
             $table->timestamps();
         });
     }

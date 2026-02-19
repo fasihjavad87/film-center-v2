@@ -24,7 +24,7 @@ class MovieCreate extends Component
     public $content_type = ContentType::Movie->value;
     public $status = MoviesStatus::Publish->value;
     public $playback_status = SeriesStatus::Ongoing->value;
-    public $scheduled_publish_at;
+    // فقط یک فیلد publish_at داریم
     public $publish_at;
     public $categories = [], $countries = [];
     public $imdb_id, $imdb_rating, $release_year, $language, $age_rating;
@@ -40,11 +40,19 @@ class MovieCreate extends Component
     {
         // تنظیم تاریخ انتشار پیش‌فرض به الان
         $this->publish_at = now()->format('Y-m-d\TH:i');
+
+        // ارسال مقدار اولیه به کامپوننت MediaRelationManager
+        if ($this->indexMediaId !== null) {
+            $this->dispatch('set-primary-media', mediaId: $this->indexMediaId)->to('user-admin.relation-manager.media-relation-manager');
+        }
     }
 
     public function primaryMediaChanged($mediaId)
     {
         $this->indexMediaId = $mediaId;
+
+        // ارسال مقدار جدید به کامپوننت MediaRelationManager
+        // $this->dispatch('set-primary-media', mediaId: $mediaId)->to('user-admin.relation-manager.media-relation-manager');
     }
 
     public function updatedEName($value)
@@ -62,22 +70,30 @@ class MovieCreate extends Component
 
     public function updatedStatus($value)
     {
-        // اگر وضعیت FutureDate نبود، زمان‌بندی رو پاک کن
+        // اگر وضعیت FutureDate نبود، publish_at رو خالی کن (اختیاری)
         if ($value !== MoviesStatus::FutureDate->value) {
-            $this->scheduled_publish_at = null;
+            // می‌تونیم خالی کنیم یا مقدار پیش‌فرض بدیم
+            // $this->publish_at = null;
         }
+
+        $this->dispatch('status-changed');
     }
 
     public function save()
     {
+        // اگر status future_date نیست، publish_at رو با تاریخ الان پر کن
+        if ($this->status !== MoviesStatus::FutureDate->value) {
+            $this->publish_at = Carbon::now()->format('Y-m-d\TH:i');
+        }
+
         $rules = [
             'title' => 'required|string|max:255',
             'e_name' => 'required|string|max:255',
-            'slug' => 'required|unique:movies,slug', // changed from contents to movies
+            'slug' => 'required|unique:movies,slug',
             'status' => 'required|in:' . implode(',', array_column(MoviesStatus::cases(), 'value')),
             'description' => 'required|string',
             'content_type' => 'required|in:' . implode(',', array_column(ContentType::cases(), 'value')),
-            'runtime' => 'required_if:content_type,movie|nullable|numeric|min:1',
+            // 'runtime' => 'required_if:content_type,movie|nullable|numeric|min:1',
             'is_free' => 'boolean',
             'categories' => 'required|array|min:1',
             'countries' => 'required|array|min:1',
@@ -86,7 +102,6 @@ class MovieCreate extends Component
             'release_year' => 'required|integer|min:1900|max:' . (now()->year + 5),
             'language' => 'required|string|max:100',
             'age_rating' => 'required|string|max:20',
-            'publish_at' => 'required|date_format:Y-m-d\TH:i',
         ];
 
         // قوانین مخصوص سریال
@@ -94,12 +109,36 @@ class MovieCreate extends Component
             $rules['playback_status'] = 'required|in:' . implode(',', array_column(SeriesStatus::cases(), 'value'));
         }
 
-        // قانون برای زمان‌بندی انتشار
+        // اگر status future_date باشه، publish_at باید الزامی باشه و بعد از now
         if ($this->status === MoviesStatus::FutureDate->value) {
-            $rules['scheduled_publish_at'] = 'required|date_format:Y-m-d\TH:i|after:now';
+            $rules['publish_at'] = 'required|date_format:Y-m-d\TH:i|after:now';
         }
 
         $this->validate($rules);
+
+        // تبدیل publish_at به فرمت مناسب دیتابیس
+        $publishAtFormatted = Carbon::parse($this->publish_at)->format('Y-m-d H:i:s');
+        // dd('متد save صدا زده شد');
+
+        // dd([
+        //     'title' => $this->title,
+        //     'e_name' => $this->e_name,
+        //     'slug' => $this->slug,
+        //     'content_type' => $this->content_type,
+        //     'status' => $this->status,
+        //     'description' => $this->description,
+        //     'runtime' => $this->content_type === ContentType::Movie->value ? $this->runtime : null,
+        //     'playback_status' => $this->content_type === ContentType::Series->value ? $this->playback_status : null,
+        //     // فقط از publish_at استفاده می‌کنیم
+        //     'publish_at' => $publishAtFormatted,
+        //     'is_free' => $this->is_free ?? false,
+
+        //     'imdb_id' => $this->imdb_id,
+        //     'imdb_rating' => $this->imdb_rating,
+        //     'release_year' => $this->release_year,
+        //     'language' => $this->language,
+        //     'age_rating' => $this->age_rating,
+        // ]);
 
         $contentData = [
             'title' => $this->title,
@@ -110,16 +149,40 @@ class MovieCreate extends Component
             'description' => $this->description,
             'runtime' => $this->content_type === ContentType::Movie->value ? $this->runtime : null,
             'playback_status' => $this->content_type === ContentType::Series->value ? $this->playback_status : null,
-            'scheduled_publish_at' => $this->status === MoviesStatus::FutureDate->value ? $this->scheduled_publish_at : null,
-            'publish_at' => Carbon::parse($this->publish_at)->format('Y-m-d H:i:s'),
+            // فقط از publish_at استفاده می‌کنیم
+            'publish_at' => $publishAtFormatted,
             'is_free' => $this->is_free ?? false,
         ];
 
-        $content = Movies::create($contentData);
+        // اگر status future_date هست، scheduled_publish_at رو هم مقداردهی می‌کنیم
+        // if ($this->status === MoviesStatus::FutureDate->value) {
+        //     $contentData['scheduled_publish_at'] = $publishAtFormatted;
+        // }
 
+        $content = Movies::create($contentData);
         // sync categories و countries با آرایه‌های دریافتی
+        // $content->categories()->sync($this->categories);
+        // $content->categories()->syncWithPivotValues(
+        //     $this->categories,
+        //     ['movie_type' => $this->content_type]
+        // );
+        // $categoriesWithPivot = array_fill_keys(
+        //     $this->categories,
+        //     ['movie_type' => $this->content_type] // 👈 دقیقاً همینه
+        // );
+
+        // $content->categories()->sync($categoriesWithPivot);
+
+        // dd('متد save صدا زده شد');
         $content->categories()->sync($this->categories);
         $content->countries()->sync($this->countries);
+
+        // $countriesWithPivot = array_fill_keys(
+        //     $this->countries,
+        //     ['movie_type' => $this->content_type] // 👈 دقیقاً همینه
+        // );
+
+        // $content->countries()->sync($countriesWithPivot);
 
         // ایجاد جزئیات
         $content->details()->create([
@@ -145,8 +208,6 @@ class MovieCreate extends Component
     #[Layout('panel-admin.master')]
     public function render(): View
     {
-        $this->dispatch('init-custom-select');
-
         $this->dispatch('init-custom-select');
 
         $allCategories = Category::select('id', 'name', 'e_name')->get();
@@ -186,7 +247,7 @@ class MovieCreate extends Component
             ];
         })->toArray();
 
-        // آماده‌سازی seriesStatuses با ساختار یکسان (نه mapWithKeys)
+        // آماده‌سازی seriesStatuses با ساختار یکسان
         $seriesStatuses = collect(SeriesStatus::cases())->map(function ($status) {
             return [
                 'id' => $status->value,

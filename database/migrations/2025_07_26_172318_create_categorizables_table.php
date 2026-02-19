@@ -14,11 +14,10 @@ return new class extends Migration
         Schema::create('categorizables', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type');
+            $table->morphs('movieable'); // 👈 استاندارد لاراول
             $table->timestamps();
 
-            $table->index(['movie_id', 'movie_type']);
+            $table->unique(['category_id', 'movieable_id', 'movieable_type']);
         });
     }
 

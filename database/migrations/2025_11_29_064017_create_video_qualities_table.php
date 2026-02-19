@@ -14,13 +14,16 @@ return new class extends Migration
     {
         Schema::create('video_qualities', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type'); // movie OR series
+
+            // Polymorphic relation
+            $table->morphs('videoable');
+
             $table->string('quality')->default(VideoQualities::HD->value);
-            $table->string('file_url', 1000 );
+            $table->string('file_url', 1000);
             $table->unsignedSmallInteger('file_size')->nullable();
             $table->boolean('is_dub')->default(false);
             $table->boolean('is_sub')->default(false);
+
             $table->timestamps();
         });
     }

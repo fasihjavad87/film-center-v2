@@ -48,6 +48,7 @@ use App\Livewire\UserAdmin\Users\UserEdite;
 use App\Livewire\UserAdmin\Users\UserList;
 use App\Livewire\UserAdmin\Users\UserSoftDelete;
 use App\Livewire\UserAdmin\Categories\CategoryList;
+use Illuminate\Support\Facades\Route;
 
 // Dashboard
 Route::get('/', Panel::class)->name('panelAdmin.dashboard')->middleware('permission:show-dashboard');
@@ -131,4 +132,3 @@ Route::get('/transaction', TransactionList::class)->name('panelAdmin.transaction
 
 //HomeSection
 Route::get('/active-subscriptions', ActiveSubscriptionsList::class)->name('panelAdmin.active-subscriptions.index')->middleware('permission:show-permission');
-

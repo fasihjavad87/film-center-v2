@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Episode extends Model
 {
     protected $fillable = [
-        'season_id',
+        'movie_id',
         'title',
         'episode_number',
         //        'episode_url',

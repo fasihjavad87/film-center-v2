@@ -3,392 +3,605 @@
         class="w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-6xl mx-auto">
         <div class="p-6 sm:p-10">
 
-            <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white border-b pb-4 mb-8 border-indigo-300 dark:border-yellow-600">
+            <h1
+                class="text-2xl font-extrabold text-gray-900 dark:text-white border-b pb-4 mb-8 border-indigo-300 dark:border-yellow-600">
                 ویرایش فیلم
             </h1>
 
             <form wire:submit.prevent="save" class="space-y-8">
 
                 <!-- 1. اطلاعات اصلی فیلم -->
-                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50! ">
-                    <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50!">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                         مشخصات اصلی
                     </h2>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- عنوان -->
-                        <x-forms.input-field
-                            name="title"
-                            label="عنوان فارسی"
-                            placeholder="جومانجی"
-                            required
-                            wire:model="title"
-                        />
+                        <!-- نوع محتوا -->
+                        <div>
+                            @include('layouts.components.input-search-2', [
+                                'name' => 'content_type',
+                                'model' => $contentTypes,
+                                'searchable' => false,
+                                'displayField' => 'label',
+                                'valueField' => 'value',
+                                'label' => 'نوع محتوا',
+                                'placeholder' => 'نوع محتوا را انتخاب کنید',
+                                'required' => true,
+                                'live' => true,
+                                'wireIgnore' => true,
+                                'isEnum' => true,
+                            ])
+                            @error('content_type')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <!-- عنوان فارسی -->
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'title',
+                                'label' => 'عنوان فارسی',
+                                'placeholder' => 'جومانجی',
+                                'required' => true,
+                                'wireModel' => 'title',
+                                'wireModelLive' => true,
+                                'rtl' => true,
+                            ])
+                            @error('title')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <!-- نام انگلیسی -->
-                        <x-forms.input-field
-                            name="e_name"
-                            label="نام انگلیسی"
-                            placeholder="Jumanji"
-                            required
-                            wire:model.live.debounce.300ms="e_name"
-                        />
-                        <!-- نشانی (Slug) -->
-                        <x-forms.input-field
-                            name="slug"
-                            label="نشانی (Slug)"
-                            required
-                            wire:model="slug"
-                        />
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'e_name',
+                                'label' => 'نام انگلیسی',
+                                'placeholder' => 'Jumanji',
+                                'required' => true,
+                                'wireModel' => 'e_name',
+                                'wireModelLive' => true,
+                                'rtl' => false,
+                            ])
+                            @error('e_name')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <!-- slug -->
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'slug',
+                                'label' => 'نامک (Slug)',
+                                'placeholder' => 'jumanji',
+                                'required' => true,
+                                'wireModel' => 'slug',
+                                'wireModelLive' => true,
+                                'rtl' => false,
+                            ])
+                            @error('slug')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <!-- وضعیت -->
-                        <x-forms.select-field
-                            required
-                            name="status"
-                            label="وضعیت فیلم"
-                            :options="\App\Enums\MoviesStatus::cases()"
-                            wire:model.defer="status"
-                        />
-                        <!-- مدت زمان -->
-                        <x-forms.input-field
-                            type="number"
-                            name="runtime"
-                            label="مدت زمان (دقیقه)"
-                            required
-                            wire:model="runtime"
-                        />
-                        <x-forms.switch-field
-                            name="is_free"
-                            label="این فیلم رایگان است؟"
-                            wire:model.defer="is_free"
-                        />
-                    </div>
-                </div>
+                        <div>
+                            @include('layouts.components.input-search-2', [
+                                'name' => 'status',
+                                'model' => $contentStatuses,
+                                'searchable' => true,
+                                'searchFields' => ['label', 'value', 'name'],
+                                'displayField' => 'label',
+                                'valueField' => 'value',
+                                'label' => 'وضعیت',
+                                'placeholder' => 'وضعیت را انتخاب کنید',
+                                'required' => true,
+                                'live' => true,
+                                'wireIgnore' => true,
+                                'isEnum' => true,
+                            ])
+                            @error('status')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
 
-                <!-- 2. توضیحات، دسته بندی و کشور -->
-                <div class="grid grid-cols-1 gap-8">
-                    <!-- توضیحات -->
-                    <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50! ">
-                        <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                            توضیحات فیلم
-                        </h2>
-                        <x-forms.textarea
-                            name="description"
-                            label="توضیحات کامل فیلم"
-                            required
-                            rows="7"
-                            wire:model="description"
-                        />
-                    </div>
+                        <!-- وضعیت پخش (فقط برای سریال) -->
+                        @if ($content_type === 'series')
+                            <div>
+                                @include('layouts.components.input-search-2', [
+                                    'name' => 'playback_status',
+                                    'model' => $seriesStatuses,
+                                    'searchable' => true,
+                                    'searchFields' => ['label', 'value', 'name'],
+                                    'displayField' => 'label',
+                                    'valueField' => 'value',
+                                    'label' => 'وضعیت پخش',
+                                    'placeholder' => 'وضعیت پخش را انتخاب کنید',
+                                    'required' => true,
+                                    'live' => true,
+                                    'wireIgnore' => true,
+                                    'isEnum' => true,
+                                ])
+                                @error('playback_status')
+                                    <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        @endif
 
-                    <!-- دسته بندی و کشور -->
-                    <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50! ">
-                        <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                            دسته‌بندی‌ها و مناطق تولید
-                        </h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <!-- دسته بندی ها -->
+                        <!-- مدت زمان (فقط برای فیلم) -->
+                        @if ($content_type === 'movie')
                             <div>
-                                <livewire:components.forms.searchable-select
-                                    required
-                                    label="دسته‌بندی‌ها"
-                                    :model="$allCategories"
-                                    t_name="name"
-                                    name="categories"
-                                    wire:model="categories"
-                                    t_id="id"
-                                    :key="'categories-select'"
-                                />
-                                @error('categories') <span
-                                    class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
+                                @include('layouts.components.input-2', [
+                                    'name' => 'runtime',
+                                    'wireModel' => 'runtime',
+                                    'wireModelLive' => true,
+                                    'type' => 'number',
+                                    'label' => 'مدت زمان',
+                                    'placeholder' => '120',
+                                    'addon' => 'دقیقه',
+                                    'addonColor' => ['!text-black', '!dark:text-yellow-300'],
+                                    'addonPosition' => 'left',
+                                    'min' => 1,
+                                    'required' => true,
+                                    'rtl' => true,
+                                ])
+                                @error('runtime')
+                                    <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                                @enderror
                             </div>
-                            <!-- کشور ها -->
-                            <div>
-                                <livewire:components.forms.searchable-select
-                                    required
-                                    label="کشورهای تولید کننده"
-                                    :model="$allCountries"
-                                    t_name="name_fa"
-                                    t_id="id"
-                                    name="countries"
-                                    wire:model="countries"
-                                    :key="'countries-select'"
-                                />
-                                @error('countries') <span
-                                    class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
-                            </div>
+                        @endif
+
+                        <!-- رایگان یا اشتراک -->
+                        <div class="md:col-span-2">
+                            @include('layouts.components.switch-field-3', [
+                                'name' => 'is_free',
+                                'label' => 'این محتوا رایگان است؟',
+                                'live' => true,
+                                'required' => false,
+                                'checked' => $is_free,
+                            ])
+                            @error('is_free')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. اطلاعات IMDb -->
-                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50! ">
-                    <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                <!-- 2. توضیحات فیلم -->
+                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50!">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        توضیحات فیلم
+                    </h2>
+
+                    <div>
+                        @include('layouts.components.input-2', [
+                            'name' => 'description',
+                            'type' => 'textarea',
+                            'label' => 'توضیحات کامل فیلم',
+                            'placeholder' => 'توضیحات کامل درباره فیلم را وارد کنید...',
+                            'required' => true,
+                            'rows' => 7,
+                            'wireModel' => 'description',
+                            'wireModelLive' => true,
+                            'rtl' => true,
+                        ])
+                        @error('description')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                <!-- 3. دسته‌بندی‌ها و کشورها -->
+                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50!">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        دسته‌بندی‌ها و مناطق تولید
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- دسته‌بندی‌ها (چند انتخابی) -->
+                        <div>
+                            @include('layouts.components.input-search-2-multi', [
+                                'name' => 'categories',
+                                'model' => $allCategories,
+                                'searchable' => true,
+                                'searchFields' => ['name', 'e_name'],
+                                'displayField' => 'name',
+                                'valueField' => 'id',
+                                'label' => 'دسته‌بندی‌ها',
+                                'placeholder' => 'دسته‌بندی‌ها را انتخاب کنید',
+                                'required' => true,
+                                'live' => true,
+                                'countTop' => true,
+                                'countBottom' => true,
+                                'clearTop' => true,
+                                'iconToField' => true,
+                                'iconItems' => true,
+                                'icon' => 'icon-library',
+                                'wireIgnore' => true,
+                                'wireModel' => 'categories',
+                            ])
+                            @error('categories')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <!-- کشورها (چند انتخابی) -->
+                        <div>
+                            @include('layouts.components.input-search-2-multi', [
+                                'name' => 'countries',
+                                'model' => $allCountries,
+                                'searchable' => true,
+                                'searchFields' => ['name_fa', 'name_en'],
+                                'displayField' => 'name_fa',
+                                'valueField' => 'id',
+                                'label' => 'کشورهای تولید کننده',
+                                'placeholder' => 'کشورها را انتخاب کنید',
+                                'required' => true,
+                                'live' => true,
+                                'countTop' => true,
+                                'countBottom' => true,
+                                'clearTop' => true,
+                                'iconToField' => true,
+                                'iconItems' => true,
+                                'icon' => 'icon-global',
+                                'wireIgnore' => true,
+                                'wireModel' => 'countries',
+                            ])
+                            @error('countries')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. اطلاعات IMDb -->
+                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50!">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                         اطلاعات امتیازدهی و فنی
                     </h2>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <!-- IMDb ID -->
-                        <x-forms.input-field
-                            name="imdb_id"
-                            label="IMDb ID"
-                            required
-                            wire:model="imdb_id"
-                        />
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'imdb_id',
+                                'label' => 'IMDb ID',
+                                'placeholder' => 'tt0113497',
+                                'required' => true,
+                                'wireModel' => 'imdb_id',
+                                'wireModelLive' => true,
+                                'rtl' => false,
+                            ])
+                            @error('imdb_id')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <!-- IMDb Rating -->
-                        <x-forms.input-field
-                            type="number"
-                            name="imdb_rating"
-                            min="0"
-                            step="0.1"
-                            max="10"
-                            label="امتیاز IMDB"
-                            required
-                            wire:model="imdb_rating"
-                        />
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'imdb_rating',
+                                'type' => 'number',
+                                'label' => 'امتیاز IMDB',
+                                'placeholder' => '8.5',
+                                'min' => 0,
+                                'max' => 10,
+                                'step' => 0.1,
+                                'required' => true,
+                                'wireModel' => 'imdb_rating',
+                                'wireModelLive' => true,
+                                'rtl' => true,
+                            ])
+                            @error('imdb_rating')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <!-- سال انتشار -->
                         <div>
-                            <livewire:components.forms.searchable-select
-                                required
-                                label="سال انتشار"
-                                :multiple="false"
-                                :model="$years"
-                                t_name="year"
-                                t_id="year"
-                                name="release_year"
-                                wire:model="release_year"
-                                :key="'year-select'"
-                            />
-                            @error('release_year') <span
-                                class="text-red-500 text-sm mt-1 block">{{ $message }}</span> @enderror
+                            @include('layouts.components.input-search-2', [
+                                'name' => 'release_year',
+                                'model' => $years,
+                                'searchable' => true,
+                                'searchFields' => ['year'],
+                                'displayField' => 'year',
+                                'valueField' => 'year',
+                                'label' => 'سال انتشار',
+                                'placeholder' => 'سال را انتخاب کنید',
+                                'required' => true,
+                                'live' => true,
+                                'multiple' => false,
+                                'wireIgnore' => true,
+                                'wireModel' => 'release_year',
+                            ])
+                            @error('release_year')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
-                        <!-- زبان -->
-                        <x-forms.input-field
-                            name="language"
-                            label="زبان اصلی"
-                            required
-                            wire:model="language"
-                        />
+
+                        <!-- زبان اصلی -->
+                        <div>
+                            @include('layouts.components.input-2', [
+                                'name' => 'language',
+                                'label' => 'زبان اصلی',
+                                'placeholder' => 'انگلیسی',
+                                'required' => true,
+                                'wireModel' => 'language',
+                                'wireModelLive' => true,
+                                'rtl' => true,
+                            ])
+                            @error('language')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <!-- رده سنی -->
-                        <x-forms.input-field
-                            name="age_rating"
-                            label="رده سنی (مانند +13)"
-                            required
-                            wire:model="age_rating"
-                        />
+                        <div class="md:col-span-2">
+                            @include('layouts.components.input-2', [
+                                'name' => 'age_rating',
+                                'label' => 'رده سنی',
+                                'placeholder' => '+13',
+                                'required' => true,
+                                'wireModel' => 'age_rating',
+                                'wireModelLive' => true,
+                                'rtl' => true,
+                            ])
+                            @error('age_rating')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
+                        </div>
                     </div>
                 </div>
 
-                <!-- 4. مدیریت منبع فیلم (لینک یا فایل) -->
-{{--                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50! ">--}}
-{{--                    <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">--}}
-{{--                        منبع فایل فیلم--}}
-{{--                    </h2>--}}
-{{--                    <livewire:user-admin.relation-manager.video-quality-relation-manager :qualityable-id="$movie->id" qualityable-type="movie"/>--}}
-{{--                    <div class="flex flex-col gap-y-4">--}}
-{{--                        <label class="text-sm font-medium text-gray-700 dark:text-gray-200">انتخاب نوع منبع</label>--}}
-{{--                        <div class="flex gap-x-6">--}}
-{{--                            <x-forms.radio--}}
-{{--                                label="لینک مستقیم (URL)"--}}
-{{--                                name="source_type"--}}
-{{--                                wire:model.live="source_type"--}}
-{{--                                value="url"--}}
-{{--                                checked--}}
-{{--                            />--}}
-{{--                            <x-forms.radio--}}
-{{--                                label="آپلود فایل"--}}
-{{--                                name="source_type"--}}
-{{--                                wire:model.live="source_type"--}}
-{{--                                value="file"--}}
-{{--                            />--}}
-{{--                        </div>--}}
+                <!-- 5. زمان‌بندی انتشار -->
+                <div class="card p-6 shadow-lg rounded-xl bg-gray-50! dark:bg-gray-900/50!">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        زمان‌بندی انتشار
+                    </h2>
 
-{{--                        <div class="pt-4">--}}
-{{--                            @if($source_type === 'url')--}}
-{{--                                <!-- ورودی لینک -->--}}
-{{--                                <x-forms.input-field--}}
-{{--                                    name="movie_url"--}}
-{{--                                    label="لینک مستقیم فیلم (URL)"--}}
-{{--                                    placeholder="https://example.com/movie.mp4"--}}
-{{--                                    required--}}
-{{--                                    wire:model="movie_url"--}}
-{{--                                />--}}
-{{--                            @elseif($source_type === 'file')--}}
-{{--                                <!-- بخش آپلود فایل -->--}}
-{{--                                <div x-data="{ isUploading: false, progress: 0, filename: '' }"--}}
-{{--                                     x-on:livewire-upload-start="isUploading = true; progress = 0"--}}
-{{--                                     x-on:livewire-upload-finish="isUploading = false; progress = 100"--}}
-{{--                                     x-on:livewire-upload-error="isUploading = false"--}}
-{{--                                     x-on:livewire-upload-progress="progress = $event.detail.progress"--}}
-{{--                                     class="mt-2">--}}
+                    <div class="grid grid-cols-1 gap-6">
+                        <!-- فقط یک فیلد publish_at -->
+                        @include('layouts.components.input-2', [
+                            'name' => 'publish_at',
+                            'type' => 'datetime-local',
+                            'label' => $status === 'future_date' ? 'تاریخ انتشار زمان‌بندی‌شده' : 'تاریخ انتشار',
+                            'icon' => 'icon-calendar',
+                            'iconColorHeader' => ['text-black', 'dark:text-white'],
+                            'iconHeader' => true,
+                            'required' => true,
+                            'variant' => 'custom',
+                            'disabled' => $status !== 'future_date' ? true : false,
+                            'rtl' => true,
+                            'wireModel' => 'publish_at',
+                            'wireModelLive' => true,
+                        ])
+                        @error('publish_at')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
+                    </div>
 
-{{--                                    <label for="movie_file"--}}
-{{--                                           class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">--}}
-{{--                                        فایل فیلم را انتخاب کنید--}}
-{{--                                        <span class="text-red-500">*</span>--}}
-{{--                                    </label>--}}
+                    <!-- راهنمای وضعیت -->
+                    @if ($status === 'future_date')
+                        <div
+                            class="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                            <p class="text-sm text-blue-800 dark:text-blue-300">
+                                <span class="font-medium">📅 حالت زمان‌بندی شده:</span>
+                                این فیلم در تاریخ مشخص شده به صورت خودکار منتشر خواهد شد.
+                            </p>
+                        </div>
+                    @else
+                        <div
+                            class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <p class="text-sm text-gray-600 dark:text-gray-400">
+                                <span class="font-medium">📅 حالت عادی:</span>
+                                این فیلم با تاریخ فعلی ثبت خواهد شد.
+                            </p>
+                        </div>
+                    @endif
+                </div>
 
-{{--                                    <div--}}
-{{--                                        class="flex flex-col border-2 border-dashed border-indigo-200 dark:border-yellow-700 rounded-xl py-4 px-6 gap-3 cursor-pointer hover:border-indigo-500 dark:hover:border-yellow-400 transition"--}}
-{{--                                        @click="$refs.movieFileInput.click()">--}}
-{{--                                        <input--}}
-{{--                                            type="file"--}}
-{{--                                            id="movie_file"--}}
-{{--                                            wire:model="movie_file"--}}
-{{--                                            x-ref="movieFileInput"--}}
-{{--                                            @change="filename = $refs.movieFileInput.files.length ? $refs.movieFileInput.files[0].name : ''"--}}
-{{--                                            class="hidden"--}}
-{{--                                        >--}}
-{{--                                        <div class="flex items-center justify-between">--}}
-{{--                                            <div class="flex items-center gap-x-3.5">--}}
-{{--                                                <!-- آیکون و نام فایل -->--}}
-{{--                                                <div>--}}
-{{--                                                    <svg class="w-8 h-8 text-indigo-500 dark:text-yellow-400"--}}
-{{--                                                         fill="none" stroke="currentColor" viewBox="0 0 24 24"--}}
-{{--                                                         xmlns="http://www.w3.org/2000/svg">--}}
-{{--                                                        <path stroke-linecap="round" stroke-linejoin="round"--}}
-{{--                                                              stroke-width="2"--}}
-{{--                                                              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 013.73 8.356M16 16v2a2 2 0 01-2 2h-4a2 2 0 01-2-2v-2"></path>--}}
-{{--                                                    </svg>--}}
-{{--                                                </div>--}}
-{{--                                                <div>--}}
-{{--                                                    <span x-show="!filename" class="text-gray-600 dark:text-gray-300">کلیک کنید تا فایل را انتخاب کنید</span>--}}
-{{--                                                    <span x-text="filename"--}}
-{{--                                                          class="font-medium text-gray-800 dark:text-white"></span>--}}
-{{--                                                </div>--}}
-{{--                                            </div>--}}
-{{--                                            @if($movie_file)--}}
-{{--                                                <button type="button"--}}
-{{--                                                        class="text-red-500 hover:text-red-700 p-1 rounded-full transition"--}}
-{{--                                                        @click.stop="$refs.movieFileInput.value = ''; filename=''; $wire.set('movie_file', null)">--}}
-{{--                                                    <i class="fa-light fa-xmark"></i>--}}
-{{--                                                </button>--}}
-{{--                                            @endif--}}
-{{--                                        </div>--}}
+                <!-- 6. پیش‌نمایش اطلاعات فیلم -->
+                {{-- <div class="card p-6 shadow-lg rounded-xl bg-indigo-50! dark:bg-indigo-900/20! border border-indigo-200 dark:border-indigo-800"
+                    wire:key="preview-{{ $title }}-{{ $content_type }}-{{ $status }}-{{ $is_free }}">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-indigo-200 dark:border-indigo-700">
+                        🎬 پیش‌نمایش فیلم
+                    </h2>
 
-{{--                                        <!-- نوار پیشرفت -->--}}
-{{--                                        <div x-show="isUploading" class="mt-2">--}}
-{{--                                            <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">--}}
-{{--                                                <div--}}
-{{--                                                    class="bg-indigo-600 dark:bg-yellow-500 h-2.5 rounded-full transition-all duration-300"--}}
-{{--                                                    :style="`width: ${progress}%`"></div>--}}
-{{--                                            </div>--}}
-{{--                                            <span--}}
-{{--                                                class="text-xs text-indigo-600 dark:text-yellow-500 select-none mt-1 block text-left"--}}
-{{--                                                x-text="`${progress}%`"></span>--}}
-{{--                                        </div>--}}
-{{--                                    </div>--}}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">عنوان:</span>
+                            <span class="text-gray-900 dark:text-white">{{ $title ?: '--' }}</span>
+                        </div>
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">نام انگلیسی:</span>
+                            <span class="text-gray-900 dark:text-white">{{ $e_name ?: '--' }}</span>
+                        </div>
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">slug:</span>
+                            <span class="text-gray-900 dark:text-white">{{ $slug ?: '--' }}</span>
+                        </div>
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">نوع محتوا:</span>
+                            <span class="text-gray-900 dark:text-white">
+                                @if ($content_type)
+                                    @php
+                                        $contentTypeEnum = \App\Enums\ContentType::tryFrom($content_type);
+                                    @endphp
+                                    {{ $contentTypeEnum ? $contentTypeEnum->label() : $content_type }}
+                                @else
+                                    --
+                                @endif
+                            </span>
+                        </div>
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">وضعیت:</span>
+                            @if ($status)
+                                @php
+                                    $statusEnum = \App\Enums\MoviesStatus::tryFrom($status);
+                                @endphp
+                                <span
+                                    class="px-2 py-1 text-xs font-medium rounded-full 
+                                    @if ($status === 'publish') bg-green-100 text-green-800 
+                                    @elseif($status === 'future_date') bg-blue-100 text-blue-800 
+                                    @elseif($status === 'pending') bg-yellow-100 text-yellow-800 
+                                    @else bg-red-100 text-red-800 @endif">
+                                    {{ $statusEnum ? $statusEnum->label() : $status }}
+                                </span>
+                            @else
+                                <span class="text-gray-500">--</span>
+                            @endif
+                        </div>
+                        @if ($content_type === 'movie' && $runtime)
+                            <div>
+                                <span class="font-medium text-gray-700 dark:text-gray-300">مدت زمان:</span>
+                                <span class="text-gray-900 dark:text-white">{{ $runtime }} دقیقه</span>
+                            </div>
+                        @endif
+                        @if ($content_type === 'series' && $playback_status)
+                            <div>
+                                <span class="font-medium text-gray-700 dark:text-gray-300">وضعیت پخش:</span>
+                                @php
+                                    $playbackEnum = \App\Enums\SeriesStatus::tryFrom($playback_status);
+                                @endphp
+                                <span
+                                    class="text-gray-900 dark:text-white">{{ $playbackEnum ? $playbackEnum->label() : $playback_status }}</span>
+                            </div>
+                        @endif
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">رایگان:</span>
+                            <span
+                                class="px-2 py-1 text-xs font-medium rounded-full 
+                                {{ $is_free ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                                {{ $is_free ? 'بله' : 'خیر' }}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="font-medium text-gray-700 dark:text-gray-300">تاریخ انتشار:</span>
+                            <span class="text-gray-900 dark:text-white">
+                                @if ($status === 'future_date' && $publish_at)
+                                    {{ \Carbon\Carbon::parse($publish_at)->format('Y/m/d H:i') }}
+                                    <span class="text-blue-600 dark:text-blue-400 text-xs">(زمان‌بندی شده)</span>
+                                @elseif($status === 'publish')
+                                    <span class="text-green-600 dark:text-green-400">(هم‌اکنون)</span>
+                                @else
+                                    --
+                                @endif
+                            </span>
+                        </div>
+                    </div>
+                </div> --}}
 
-{{--                                    @error('movie_file')--}}
-{{--                                    <span class="text-sm text-red-500 mt-2 block">{{ $message }}</span>--}}
-{{--                                    @enderror--}}
-{{--                                </div>--}}
-{{--                            @endif--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
-{{--                </div>--}}
-
-                <!-- دکمه ذخیره -->
+                <!-- 7. دکمه ذخیره -->
                 <div class="pt-6 border-t border-gray-200 dark:border-gray-900 flex justify-start">
-                    <button type="submit"
-                            wire:loading.attr="disabled"
-                            wire:target="save, movie_file, poster"
-                            class="flex items-center gap-2 px-6 py-3 text-lg font-medium text-white bg-indigo-600 dark:bg-yellow-500 rounded-lg hover:bg-indigo-700 dark:hover:bg-yellow-600 transition duration-150 shadow-xl shadow-indigo-500/30 dark:shadow-yellow-500/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                        <svg wire:loading wire:target="save, movie_file, poster" class="animate-spin h-5 w-5 text-white"
-                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <button type="submit" wire:loading.attr="disabled" wire:target="save"
+                        class="flex items-center gap-2 px-6 py-3 text-lg font-medium text-white bg-indigo-600 dark:bg-yellow-500 rounded-lg hover:bg-indigo-700 dark:hover:bg-yellow-600 transition duration-150 shadow-xl shadow-indigo-500/30 dark:shadow-yellow-500/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg wire:loading wire:target="save" class="animate-spin h-5 w-5 text-white"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="4"></circle>
+                                stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                            </path>
                         </svg>
-                        <span wire:loading.remove wire:target="save, movie_file, poster">ذخیره فیلم</span>
-                        <span wire:loading wire:target="save, movie_file, poster">در حال پردازش و ذخیره...</span>
+                        <span wire:loading.remove wire:target="save">به‌روزرسانی فیلم</span>
+                        <span wire:loading wire:target="save">در حال به‌روزرسانی...</span>
                     </button>
+
+                    <a href="{{ route('panelAdmin.movies.index') }}"
+                        class="mr-3 px-6 py-3 text-lg font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition duration-150">
+                        بازگشت
+                    </a>
                 </div>
             </form>
 
-            <!-- 5. مدیریت رسانه‌ها و پوسترها (خارج از فرم اصلی) -->
+            <!-- 8. مدیریت رسانه‌ها و پوسترها (خارج از فرم اصلی) -->
             <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                <h2
+                    class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                     مدیریت تصاویر و پوسترهای اصلی
                 </h2>
-                <livewire:user-admin.relation-manager.media-relation-manager
-                    wire:model="selectedMediaIds"
-                    :primary-media-id="$indexMediaId"
-                    {{--        wire:key="media-manager-{{ $indexMediaId }}"--}}
-                />
+                <livewire:user-admin.relation-manager.media-relation-manager wire:model="selectedMediaIds"
+                    :primary-media-id="$indexMediaId" />
             </div>
-            {{--            @if(auth()->user()->isAdmin('show-trailer'))--}}
-            <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                    مدیریت لینک ها
-                </h2>
-                <livewire:user-admin.relation-manager.video-quality-relation-manager :qualityable-id="$movie->id" qualityable-type="movie"/>
-            </div>
-{{--            --}}{{--            @endif--}}
-{{--            @if(auth()->user()->isAdmin('show-trailer'))--}}
-                <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
-                    <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                       مدیریت فایل های جانبی
-                    </h2>
-                    <livewire:user-admin.relation-manager.media-extra-relation-manager :mediaextraable-id="$movie->id" mediaextraable-type="Movie"/>
-                </div>
-{{--            @endif--}}
-            @if(auth()->user()->isAdmin('show-trailer'))
-                <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
-                    <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                        مدیریت تیزر ها
-                    </h2>
-                    <livewire:user-admin.relation-manager.trailer-manager :trailerable-id="$movie->id" trailerable-type="Movie"/>
-                </div>
-            @endif
+
+            <!-- 9. مدیریت اشخاص -->
             <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                <h2
+                    class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                     مدیریت بازیگران
                 </h2>
-                <livewire:user-admin.relation-manager.person-relation-manager
-                    wire:model="actorPersonIds"
-{{--                    wire:model:index-person-ids="actorIndexPersonIds"--}}
-                    role="actor"
-                    component-id="actor-relation-manager"
-                    :initial-index-person-ids="$actorIndexPersonIds"
-                />
+                <livewire:user-admin.relation-manager.person-relation-manager wire:model="actorPersonIds" role="actor"
+                    component-id="actor-relation-manager" :show-index-controls="true" :initial-index-person-ids="$actorIndexPersonIds" />
             </div>
+
+            {{-- بخش مدیریت کارگردان --}}
             <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                <h2
+                    class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                     مدیریت کارگردان
                 </h2>
-                <livewire:user-admin.relation-manager.person-relation-manager
-                    wire:model="directorPersonIds"
-                    role="director"
-                    :show-index-controls="false"
-                    component-id="director-relation-manager"
-                    :initial-index-person-ids="[]"
-                />
-            </div>
-            <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                    مدیریت نویسنده ها
-                </h2>
-                <livewire:user-admin.relation-manager.person-relation-manager
-                    wire:model="authorPersonIds"
-                    role="author"
-                    :show-index-controls="false"
-                    component-id="author-relation-manager"
-                    :initial-index-person-ids="[]"
-                />
-            </div>
-            <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
-                <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
-                    مدیریت دوبلور ها
-                </h2>
-                <livewire:user-admin.relation-manager.person-relation-manager
-                    wire:model="doublerPersonIds"
-                    role="doubler"
-                    :show-index-controls="false"
-                    component-id="doubler-relation-manager"
-                    :initial-index-person-ids="[]"
-                />
+                <livewire:user-admin.relation-manager.person-relation-manager wire:model="directorPersonIds"
+                    role="director" component-id="director-relation-manager" :show-index-controls="false" :initial-index-person-ids="[]" />
             </div>
 
+            {{-- بخش مدیریت نویسنده‌ها --}}
+            <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
+                <h2
+                    class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                    مدیریت نویسنده‌ها
+                </h2>
+                <livewire:user-admin.relation-manager.person-relation-manager wire:model="authorPersonIds"
+                    role="author" component-id="author-relation-manager" :show-index-controls="false" :initial-index-person-ids="[]" />
+            </div>
+
+            {{-- بخش مدیریت دوبلور‌ها --}}
+            <div class="mt-12 pt-6 border-t border-gray-200 dark:border-gray-900">
+                <h2
+                    class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                    مدیریت دوبلور‌ها
+                </h2>
+                <livewire:user-admin.relation-manager.person-relation-manager wire:model="doublerPersonIds"
+                    role="doubler" component-id="doubler-relation-manager" :show-index-controls="false" :initial-index-person-ids="[]" />
+            </div>
+
+
+            @if (auth()->user()?->isAdmin('show-trailer'))
+                <!-- 10. مدیریت لینک‌ها -->
+                {{-- <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        مدیریت لینک ها
+                    </h2>
+                    <livewire:user-admin.relation-manager.video-quality-relation-manager :qualityable-id="$movie->id"
+                        qualityable-type="movie" />
+                </div>
+
+                <!-- 11. مدیریت فایل‌های جانبی -->
+                <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        مدیریت فایل های جانبی
+                    </h2>
+                    <livewire:user-admin.relation-manager.media-extra-relation-manager :mediaextraable-id="$movie->id"
+                        mediaextraable-type="Movie" />
+                </div> --}}
+
+                <!-- 12. مدیریت تیزرها -->
+                <div class="mt-5 pt-6 border-t border-gray-200 dark:border-gray-900">
+                    <h2
+                        class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
+                        مدیریت تیزر ها
+                    </h2>
+                    <livewire:user-admin.relation-manager.trailer-manager :trailerable-id="$movie->id" trailerable-type="Movie" />
+                </div>
+            @endif
         </div>
     </div>
-
 </div>
-

@@ -13,16 +13,17 @@ return new class extends Migration
     {
         Schema::create('trailers', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type'); // Movie یا Series
+
+            // ستون‌های Polymorphic برای Movie یا Series
+            $table->morphs('trailerable'); // خودش می‌سازه: trailerable_id + trailerable_type + ایندکس
+
             $table->string('title', 255)->default('Official Trailer');
             $table->string('video_url', 500)->nullable(); // لینک تیزر
-            $table->string('video_file')->nullable(); // فایل آپلودی
+            $table->string('video_file')->nullable();     // فایل آپلودی
             $table->unsignedSmallInteger('duration')->nullable();
             $table->unsignedTinyInteger('order')->default(1);
-            $table->timestamps();
 
-            $table->index(['movie_id', 'movie_type']);
+            $table->timestamps();
         });
     }
 

@@ -20,7 +20,6 @@ class PersonRelationManager extends Component
      * آرایه IDهای اشخاص که به عنوان "اصلی" (Index) انتخاب شده‌اند.
      * می‌توانند چند نفر باشند.
      */
-
     public array $indexPersonIds = [];
 
     /**
@@ -28,7 +27,6 @@ class PersonRelationManager extends Component
      */
     public string $componentId; // شناسه منحصر به فرد
     public string $role = 'actor';
-    // اضافه کردن فیلد جستجو
     public string $search = '';
     public $personIdToDelete = null;
 
@@ -41,74 +39,106 @@ class PersonRelationManager extends Component
      * مجموعه‌ای از آبجکت‌های اشخاص که قبلاً در والد انتخاب شده‌اند.
      */
     public Collection $selectedPersonItems;
-    public $initialIndexPersonIds = [];
-    public $showIndexControls = true; // پیش‌فرض true
-    protected $listeners = ['syncIndexIds'];
+
+    public bool $showIndexControls = true;
+
+    protected $listeners = [
+        'refreshAvailablePersons' => 'loadPersons'
+    ];
 
     public function mount($role = 'actor', $componentId = null, $showIndexControls = true, $initialIndexPersonIds = [])
     {
         $this->role = $role;
         $this->showIndexControls = $showIndexControls;
         $this->componentId = $componentId ?? 'person-relation-' . uniqid();
-        $this->initialIndexPersonIds = $initialIndexPersonIds;
-        $this->indexPersonIds = $this->initialIndexPersonIds;
+
+        // مقداردهی اولیه indexPersonIds
+        if (!empty($initialIndexPersonIds)) {
+            $this->indexPersonIds = $initialIndexPersonIds;
+        }
 
         $this->loadPersons();
         $this->loadSelectedItems();
     }
-    // متد جدید برای لود اشخاص با قابلیت جستجو
-    // متد برای لود اشخاص با قابلیت جستجو
-    private function loadPersons(): void
+
+    /**
+     * لود اشخاص با قابلیت جستجو
+     */
+    public function loadPersons(): void
     {
+        // dd('load persons');
+
         $query = Persons::latest();
 
         if (!empty($this->search)) {
-            $query->where(function($q) {
+            $query->where(function ($q) {
                 $q->where('name', 'like', "%{$this->search}%")
                     ->orWhere('e_name', 'like', "%{$this->search}%");
             });
         }
 
         $this->availablePersons = $query->limit(50)->get();
+
+        // dispatch به Alpine برای خاموش کردن لودینگ
+        // $this->dispatch('persons-loaded-' . $this->componentId);
+        $this->dispatch('persons-loaded-' . $this->componentId, persons: $this->availablePersons->toArray());
     }
 
-    // متد برای اعمال جستجو با Enter
+    /**
+     * اعمال جستجو با Enter
+     */
     public function applySearch(): void
     {
         $this->loadPersons();
     }
 
-    // متد برای پاک کردن جستجو
+    /**
+     * پاک کردن جستجو
+     */
     public function clearSearch(): void
     {
         $this->search = '';
         $this->loadPersons();
     }
 
-
-    // متد جدید برای sync indexها از والد
-    public function syncIndexIds($indexIds)
-    {
-        $this->indexPersonIds = $indexIds;
-    }
-
+    /**
+     * لود آیتم‌های انتخاب شده
+     */
+    // private function loadSelectedItems(): void
+    // {
+    //     if (empty($this->selectedPersonIds)) {
+    //         $this->selectedPersonItems = new Collection();
+    //     } else {
+    //         $this->selectedPersonItems = Persons::whereIn('id', $this->selectedPersonIds)
+    //             ->orderByRaw('FIELD(id, ' . implode(',', $this->selectedPersonIds) . ')')
+    //             ->get();
+    //     }
+    // }
 
     /**
-     * آبجکت‌های اشخاص را بر اساس IDهای موجود در $selectedPersonIds لود می‌کند.
+     * لود آیتم‌های انتخاب شده
      */
     private function loadSelectedItems(): void
     {
         if (empty($this->selectedPersonIds)) {
             $this->selectedPersonItems = new Collection();
-        } else {
-            $this->selectedPersonItems = Persons::whereIn('id', $this->selectedPersonIds)
-                ->orderByRaw('FIELD(id, ' . implode(',', $this->selectedPersonIds) . ')')
-                ->get();
+            return;
         }
+
+        // اول اشخاص اصلی رو جدا می‌کنیم
+        $primaryIds = array_intersect($this->selectedPersonIds, $this->indexPersonIds);
+        $otherIds = array_diff($this->selectedPersonIds, $this->indexPersonIds);
+
+        // مرتب‌سازی: اول اصلی‌ها، بعد بقیه
+        $sortedIds = array_merge($primaryIds, $otherIds);
+
+        $this->selectedPersonItems = Persons::whereIn('id', $sortedIds)
+            ->orderByRaw('FIELD(id, ' . implode(',', $sortedIds) . ')')
+            ->get();
     }
 
     /**
-     * بررسی می‌کند که آیا یک شخص انتخاب شده است یا خیر.
+     * بررسی انتخاب بودن شخص
      */
     public function isSelected(int $personId): bool
     {
@@ -116,7 +146,7 @@ class PersonRelationManager extends Component
     }
 
     /**
-     * بررسی می‌کند که آیا یک شخص به عنوان index انتخاب شده است یا خیر.
+     * بررسی اصلی بودن شخص
      */
     public function isIndex(int $personId): bool
     {
@@ -126,10 +156,35 @@ class PersonRelationManager extends Component
     /**
      * باز کردن مودال انتخاب شخص
      */
+    // public function openSelectionModal(): void
+    // {
+    //     // اول مودال رو باز کن
+    //     $this->dispatch(
+    //         'open-person-modal-' . $this->componentId,
+    //         selectedIds: $this->selectedPersonIds,
+    //         primaryIds: $this->indexPersonIds,
+    //         showIndexControls: $this->showIndexControls
+    //     );
+
+    //     // بعد دیتا رو لود کن
+    //     $this->loadPersons();
+    // }
+
     public function openSelectionModal(): void
     {
-        $this->dispatch('open-person-modal-' . $this->componentId);
+        // اول مودال رو باز کن (این رویداد فوراً اجرا می‌شه)
+        $this->dispatch(
+            'open-person-modal-' . $this->componentId,
+            selectedIds: $this->selectedPersonIds,
+            primaryIds: $this->indexPersonIds,
+            showIndexControls: $this->showIndexControls
+        );
+
+        // بعد دیتا رو لود کن (این یک درخواست جداگانه به سرور می‌زنه)
+        // dd('load persons');
+        $this->loadPersons();
     }
+
 
     /**
      * باز کردن مودال حذف شخص
@@ -137,8 +192,39 @@ class PersonRelationManager extends Component
     public function openDeletePersonModal($id)
     {
         $this->personIdToDelete = $id;
-        $this->dispatch('show-person-delete-modal-' . $this->componentId);
+        $this->dispatch('show-person-delete-modal-' . $this->componentId, personId: $id);
     }
+
+    /**
+     * تأیید حذف شخص
+     */
+    // public function confirmDeletePerson(): void
+    // {
+    //     if (!$this->personIdToDelete) {
+    //         return;
+    //     }
+
+    //     // حذف شخص از آرایه انتخاب‌شده‌ها
+    //     $this->selectedPersonIds = array_values(array_filter(
+    //         $this->selectedPersonIds,
+    //         fn($id) => $id !== $this->personIdToDelete
+    //     ));
+
+    //     // حذف شخص از آرایه indexها اگر وجود داشت
+    //     $this->indexPersonIds = array_values(array_filter(
+    //         $this->indexPersonIds,
+    //         fn($id) => $id !== $this->personIdToDelete
+    //     ));
+
+    //     // به‌روزرسانی لیست انتخاب‌شده‌ها
+    //     $this->loadSelectedItems();
+
+    //     // ارسال به والد برای آپدیت
+    //     $this->dispatchIndexIdsToParent();
+
+    //     $this->dispatch('close-person-delete-modal-' . $this->componentId);
+    //     $this->personIdToDelete = null;
+    // }
 
     /**
      * تأیید حذف شخص
@@ -161,76 +247,131 @@ class PersonRelationManager extends Component
             fn($id) => $id !== $this->personIdToDelete
         ));
 
-        // به‌روزرسانی لیست انتخاب‌شده‌ها
+        // به‌روزرسانی لیست انتخاب‌شده‌ها با مرتب‌سازی جدید
         $this->loadSelectedItems();
+
+        // ارسال به والد برای آپدیت
+        $this->dispatchIndexIdsToParent();
+
         $this->dispatch('close-person-delete-modal-' . $this->componentId);
         $this->personIdToDelete = null;
     }
 
+
     /**
-     * افزودن یا حذف یک شخص از آرایه انتخاب شده‌ها.
+     * تأیید انتخاب از داخل مودال (از Alpine صدا زده می‌شه)
      */
-    public function toggleSelection(int $personId): void
+    // public function confirmSelection($selectedIds, $primaryIds): void
+    // {
+    //     // به‌روزرسانی آرایه‌ها با مقادیر دریافتی از Alpine
+    //     $this->selectedPersonIds = $selectedIds;
+
+    //     if ($this->showIndexControls) {
+    //         $this->indexPersonIds = $primaryIds;
+    //         $this->dispatchIndexIdsToParent();
+    //     }
+
+    //     // به‌روزرسانی آیتم‌های انتخاب شده
+    //     $this->loadSelectedItems();
+
+    //     // بستن مودال
+    //     $this->dispatch('close-person-modal-' . $this->componentId);
+    // }
+
+    /**
+     * تأیید انتخاب از داخل مودال (از Alpine صدا زده می‌شه)
+     */
+    public function confirmSelection($selectedIds, $primaryIds): void
     {
-        if ($this->isSelected($personId)) {
-            // حذف ID از آرایه
-            $this->selectedPersonIds = array_values(array_filter(
-                $this->selectedPersonIds,
-                fn($id) => $id !== $personId
-            ));
+        // به‌روزرسانی آرایه‌ها با مقادیر دریافتی از Alpine
+        $this->selectedPersonIds = $selectedIds;
 
-            // حذف از indexها اگر وجود داشت
-            $this->indexPersonIds = array_values(array_filter(
-                $this->indexPersonIds,
-                fn($id) => $id !== $personId
-            ));
-
-        } else {
-            // افزودن ID به آرایه
-            $this->selectedPersonIds[] = $personId;
+        if ($this->showIndexControls) {
+            $this->indexPersonIds = $primaryIds;
+            $this->dispatchIndexIdsToParent();
         }
 
-        // پس از تغییر، آبجکت‌های انتخاب شده را دوباره لود کنید
+        // به‌روزرسانی آیتم‌های انتخاب شده با مرتب‌سازی جدید
         $this->loadSelectedItems();
+
+        // بستن مودال
+        $this->dispatch('close-person-modal-' . $this->componentId);
     }
 
+
     /**
-     * افزودن یا حذف یک شخص از آرایه indexها.
+     * تغییر وضعیت اصلی بودن یک شخص (از طریق دکمه ستاره در کارت‌ها)
      */
-    public function toggleIndex(int $personId): void
+    // public function togglePrimary(int $personId): void
+    // {
+    //     if (!$this->showIndexControls || !in_array($personId, $this->selectedPersonIds)) {
+    //         return;
+    //     }
+
+    //     if ($this->isIndex($personId)) {
+    //         $this->indexPersonIds = array_values(array_filter(
+    //             $this->indexPersonIds,
+    //             fn($id) => $id !== $personId
+    //         ));
+    //     } else {
+    //         $this->indexPersonIds[] = $personId;
+    //     }
+
+    //     // ارسال به والد
+    //     $this->dispatchIndexIdsToParent();
+
+    //     // به‌روزرسانی نمایش
+    //     $this->loadSelectedItems();
+    // }
+
+    /**
+     * تغییر وضعیت اصلی بودن یک شخص (از طریق دکمه ستاره در کارت‌ها)
+     */
+    public function togglePrimary(int $personId): void
     {
+        if (!$this->showIndexControls || !in_array($personId, $this->selectedPersonIds)) {
+            return;
+        }
+
         if ($this->isIndex($personId)) {
-            // حذف از indexها
             $this->indexPersonIds = array_values(array_filter(
                 $this->indexPersonIds,
                 fn($id) => $id !== $personId
             ));
         } else {
-            // افزودن به indexها
             $this->indexPersonIds[] = $personId;
         }
 
-        // ارسال indexهای به‌روز شده به والد
-        $this->dispatch('indexIdsUpdated',
+        // ارسال به والد
+        $this->dispatchIndexIdsToParent();
+
+        // به‌روزرسانی نمایش با مرتب‌سازی جدید
+        $this->loadSelectedItems();
+    }
+
+
+
+
+    /**
+     * ارسال indexهای به‌روز شده به والد
+     */
+    private function dispatchIndexIdsToParent(): void
+    {
+        $this->dispatch(
+            'indexIdsUpdated',
             role: $this->role,
             indexIds: $this->indexPersonIds
         );
     }
 
-    /**
-     * تأیید انتخاب و بستن مودال.
-     */
-    public function confirmSelection(): void
+    public function render(): View
     {
-        // بستن مودال
-        $this->dispatch('close-person-modal-' . $this->componentId);
-    }
-
-    public function render():View
-    {
-        // همیشه مطمئن شوید که آیتم‌های لود شده به روز هستند.
         $this->loadSelectedItems();
 
-        return view('livewire.user-admin.relation-manager.person-relation-manager');
+        return view('livewire.user-admin.relation-manager.person-relation-manager', [
+            'componentId' => $this->componentId,
+            'role' => $this->role,
+            'showIndexControls' => $this->showIndexControls
+        ]);
     }
 }

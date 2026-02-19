@@ -13,17 +13,18 @@ return new class extends Migration
     {
         Schema::create('movie_details', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type');
+
+            // ستون‌های Polymorphic با دستور morphs
+            $table->morphs('movieable'); // خودش می‌سازه: movieable_id + movieable_type + ایندکس
+
             $table->string('imdb_id', 15)->nullable();
             $table->decimal('imdb_rating', 3, 1)->nullable();
             $table->integer('release_year')->nullable();
             $table->string('language', 50)->nullable();
             $table->string('age_rating', 10)->nullable();
             $table->string('poster')->nullable();
-            $table->timestamps();
 
-            $table->index(['movie_id', 'movie_type'], 'movieable_index');
+            $table->timestamps();
         });
     }
 

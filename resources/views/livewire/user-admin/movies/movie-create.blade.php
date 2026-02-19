@@ -33,6 +33,9 @@
                                 'wireIgnore' => true,
                                 'isEnum' => true,
                             ])
+                            @error('content_type')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- عنوان فارسی -->
@@ -46,6 +49,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => true,
                             ])
+                            @error('title')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- نام انگلیسی -->
@@ -59,6 +65,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => false,
                             ])
+                            @error('e_name')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- وضعیت -->
@@ -77,6 +86,9 @@
                                 'wireIgnore' => true,
                                 'isEnum' => true,
                             ])
+                            @error('status')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- وضعیت پخش (فقط برای سریال) -->
@@ -96,6 +108,9 @@
                                     'wireIgnore' => true,
                                     'isEnum' => true,
                                 ])
+                                @error('playback_status')
+                                    <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                                @enderror
                             </div>
                         @endif
 
@@ -116,6 +131,9 @@
                                     'required' => true,
                                     'rtl' => true,
                                 ])
+                                @error('runtime')
+                                    <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                                @enderror
                             </div>
                         @endif
 
@@ -127,6 +145,9 @@
                                 'live' => true,
                                 'required' => false,
                             ])
+                            @error('is_free')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
@@ -150,6 +171,9 @@
                             'wireModelLive' => true,
                             'rtl' => true,
                         ])
+                        @error('description')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
                 </div>
 
@@ -179,7 +203,7 @@
                                 'clearTop' => true,
                                 'iconToField' => true,
                                 'iconItems' => true,
-                                'icon' => 'icon-category',
+                                'icon' => 'icon-library',
                                 'wireIgnore' => true,
                                 'wireModel' => 'categories',
                             ])
@@ -206,7 +230,7 @@
                                 'clearTop' => true,
                                 'iconToField' => true,
                                 'iconItems' => true,
-                                'icon' => 'icon-world',
+                                'icon' => 'icon-global',
                                 'wireIgnore' => true,
                                 'wireModel' => 'countries',
                             ])
@@ -236,6 +260,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => false,
                             ])
+                            @error('imdb_id')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- IMDb Rating -->
@@ -253,6 +280,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => true,
                             ])
+                            @error('imdb_rating')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- سال انتشار -->
@@ -288,6 +318,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => true,
                             ])
+                            @error('language')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <!-- رده سنی -->
@@ -301,6 +334,9 @@
                                 'wireModelLive' => true,
                                 'rtl' => true,
                             ])
+                            @error('age_rating')
+                                <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                 </div>
@@ -313,7 +349,7 @@
                     </h2>
 
                     <div class="grid grid-cols-1 gap-6">
-                        <!-- تاریخ انتشار -->
+                        <!-- فقط یک فیلد publish_at -->
                         @include('layouts.components.input-2', [
                             'name' => 'publish_at',
                             'type' => 'datetime-local',
@@ -323,28 +359,14 @@
                             'iconHeader' => true,
                             'required' => true,
                             'variant' => 'custom',
+                            'disabled' => $status !== 'future_date' ? true : false,
                             'rtl' => true,
                             'wireModel' => 'publish_at',
                             'wireModelLive' => true,
                         ])
-
-                        @if ($status === 'future_date')
-                            <!-- تاریخ زمان‌بندی انتشار (فقط در حالت future_date) -->
-                            @include('layouts.components.input-2', [
-                                'name' => 'scheduled_publish_at',
-                                'type' => 'datetime-local',
-                                'label' => 'تاریخ انتشار زمان‌بندی شده',
-                                'icon' => 'icon-calendar',
-                                'iconColorHeader' => ['text-black', 'dark:text-white'],
-                                'iconHeader' => true,
-                                'required' => true,
-                                'variant' => 'custom',
-                                'min' => now()->format('Y-m-d\TH:i'),
-                                'rtl' => true,
-                                'wireModel' => 'scheduled_publish_at',
-                                'wireModelLive' => true,
-                            ])
-                        @endif
+                        @error('publish_at')
+                            <span class="text-red-500 text-sm mt-1 block">{{ $message }}</span>
+                        @enderror
                     </div>
 
                     <!-- راهنمای وضعیت -->
@@ -488,8 +510,10 @@
                     class="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-4 pb-2 border-b border-gray-200 dark:border-gray-600">
                     مدیریت تصاویر و پوسترهای اصلی
                 </h2>
-                <livewire:user-admin.relation-manager.media-relation-manager wire:model="selectedMediaIds"
-                    :primary-media-id="$indexMediaId" />
+                <livewire:user-admin.relation-manager.media-relation-manager 
+    wire:model="selectedMediaIds"
+    :primary-media-id="$indexMediaId" 
+/>
             </div>
         </div>
     </div>

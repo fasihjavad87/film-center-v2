@@ -13,10 +13,11 @@ return new class extends Migration
     {
         Schema::create('country_moviedetail', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('country_id')->constrained()->onDelete('cascade');
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type'); // مثلا App\Models\Movie یا App\Models\Series
+            $table->foreignId('country_id')->constrained()->cascadeOnDelete();
+            $table->morphs('movieable'); // movieable_id + movieable_type
             $table->timestamps();
+
+            $table->unique(['country_id', 'movieable_id', 'movieable_type'], 'country_movie_unique');
         });
     }
 

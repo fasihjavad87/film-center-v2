@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Storage;
 class MovieDetail extends Model
 {
     protected $fillable = [
-        'movieable_id',
-        'movieable_type',
+        'movie_id',
+        'movie_type',
         'imdb_id',
         'imdb_rating',
         'release_year',
@@ -22,7 +22,7 @@ class MovieDetail extends Model
 
     public function movieable(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo('movieable', 'movie_type', 'movie_id');
     }
 
 // در مدل MovieDetail

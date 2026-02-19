@@ -16,8 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('person_id')->constrained('persons')->onDelete('cascade');
 
-            $table->unsignedBigInteger('movie_id');
-            $table->string('movie_type'); // movie OR series
+           $table->morphs('personable');
             $table->string('role')->default(personRoles::Actor->value);
             // فقط برای بازیگران استفاده می‌شود
             $table->boolean('index')->default(false);
